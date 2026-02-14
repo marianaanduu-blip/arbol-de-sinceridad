@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Para mi cielo ❤️</title>
+    <style>
+        body {
+            margin: 0; padding: 0;
+            background-color: #fff5f7;
+            font-family: 'Georgia', serif;
+            display: flex; flex-direction: column; align-items: center;
+            overflow: hidden; height: 100vh;
+        }
+
+        #start-button {
+            position: absolute; top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            padding: 18px 35px; font-size: 1.3rem;
+            background-color: #ff4081; color: white;
+            border: none; border-radius: 50px;
+            cursor: pointer; z-index: 10; transition: 0.3s;
+            box-shadow: 0 4px 15px rgba(255, 64, 129, 0.4);
+        }
+
+        #start-button:hover { background-color: #e91e63; }
+
+        canvas { width: 100%; height: 100%; display: none; }
+
+        .content {
+            position: absolute; top: 40%; right: 8%; 
+            text-align: center; width: 45%; 
+            opacity: 0; transition: opacity 2s ease-in;
+            background: rgba(255, 255, 255, 0.85);
+            padding: 30px; border-radius: 25px; pointer-events: none;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        .letrero {
+            font-size: 4rem;
+            color: #d81b60;
+            font-weight: bold;
+            margin: 0 0 20px 0;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+            letter-spacing: 3px;
+        }
+
+        h2 { color: #5d4037; font-size: 1.4rem; margin: 10px 0; }
+        p { color: #5d4037; font-size: 1.1rem; line-height: 1.5; margin: 5px 0; }
+        #timer { color: #e91e63; font-weight: bold; font-size: 1.2rem; margin-top: 20px; }
+    </style>
+</head>
+<body>
+
+    <audio id="miMusica" loop>
+        <source src="musica.mp3" type="audio/mpeg">
+    </audio>
+
+    <button id="start-button">Presiona aquí ❤️</button>
+    <canvas id="canvas"></canvas>
+
+    <div class="content" id="message">
+        <div class="letrero">¡TE AMO!</div>
+        <h2>Para ti que me haces feliz:</h2>
+        <p>mi amor por ti florece cada dia mas fuerte y hermoso como la primavera.<br>
+        Cada día contigo es un regalo.</p>
+        <div id="timer">Nuestro amor comenzó hace... <br> <span id="clock"></span></div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const btn = document.getElementById('start-button');
+        const msg = document.getElementById('message');
+        const audio = document.getElementById('miMusica');
+        
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        let rainHearts = [];
+        let treeFinished = false;
+        const colors = ["#ff0000", "#ff77ff", "#d81b60", "#ff4081"];
+
+        function drawHeart(x, y, size, color, opacity) {
+            ctx.save(); ctx.globalAlpha = opacity; ctx.fillStyle = color; ctx.beginPath();
+            ctx.moveTo(x, y);
+            ctx.bezierCurveTo(x, y - size/2, x - size, y - size/2, x - size, y);
+            ctx.bezierCurveTo(x - size, y + size/2, x, y + size, x, y + size * 1.5);
+            ctx.bezierCurveTo(x, y + size, x + size, y + size/2, x + size, y);
+            ctx.bezierCurveTo(x + size, y - size/2, x, y - size/2, x, y);
+            ctx.fill(); ctx.restore();
+        }
+
+        class RainHeart {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * -canvas.height;
+                this.size = Math.random() * 6 + 4;
+                this.speed = Math.random() * 2 + 1;
+                this.color = colors[Math.floor(Math.random() * colors.length)];
+                this.opacity = Math.random() * 0.6 + 0.4;
+            }
+            update() {
+                this.y += this.speed;
+                if (this.y > canvas.height * 0.85) this.y = -20;
+            }
+        }
+
+        function drawTree(startX, startY, len, angle, branchWidth) {
+            ctx.beginPath(); ctx.save(); ctx.strokeStyle = "#4e342e"; ctx.lineWidth = branchWidth;
+            ctx.translate(startX, startY); ctx.rotate(angle * Math.PI / 180);
+            ctx.moveTo(0, 0); ctx.lineTo(0, -len); ctx.stroke();
+            if (len < 10) { drawHeart(0, -len, 5, "#ff4081", 0.9); ctx.restore(); return; }
+            drawTree(0, -len, len * 0.8, angle + 20, branchWidth * 0.7);
+            drawTree(0, -len, len * 0.8, angle - 20, branchWidth * 0.7);
+            ctx.restore();
+        }
+
+        function drawGrass() {
+            ctx.beginPath(); ctx.moveTo(0, canvas.height * 0.85); ctx.lineTo(canvas.width, canvas.height * 0.85);
+            ctx.strokeStyle = "#8d6e63"; ctx.lineWidth = 2; ctx.stroke();
+            ctx.strokeStyle = "#4caf50"; ctx.lineWidth = 1.5;
+            for (let i = 0; i < canvas.width; i += 8) {
+                ctx.beginPath(); ctx.moveTo(i, canvas.height * 0.85);
+                ctx.lineTo(i + (Math.random() * 4 - 2), canvas.height * 0.85 - (Math.random() * 10 + 5));
+                ctx.stroke();
+            }
+        }
+
+        let currentLen = 0;
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            drawGrass(); 
+            drawTree(canvas.width * 0.25, canvas.height * 0.85, currentLen, 0, 10);
+            if (currentLen < 90) { currentLen += 0.5; } 
+            else if (!treeFinished) {
+                treeFinished = true;
+                msg.style.opacity = "1";
+                for(let i = 0; i < 35; i++) rainHearts.push(new RainHeart());
+            }
+            if (treeFinished) {
+                rainHearts.forEach(h => { h.update(); drawHeart(h.x, h.y, h.size, h.color, h.opacity); });
+            }
+            requestAnimationFrame(animate);
+        }
+
+        btn.addEventListener('click', () => {
+            btn.style.display = 'none';
+            canvas.style.display = 'block';
+            audio.play().catch(e => console.log("Música lista"));
+            animate();
+            setInterval(updateTimer, 1000);
+        });
+
+        function updateTimer() {
+            const startDate = new Date("2025-12-22T00:00:00");
+            const diff = new Date() - startDate;
+            const days = Math.floor(diff / 86400000);
+            const hours = Math.floor((diff / 3600000) % 24);
+            const mins = Math.floor((diff / 60000) % 60);
+            const secs = Math.floor((diff / 1000) % 60);
+            document.getElementById('clock').innerHTML = `${days}d ${hours}h ${mins}m ${secs}s`;
+        }
+    </script>
+</body>
+</html>
